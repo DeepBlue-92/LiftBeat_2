@@ -1161,18 +1161,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function initSystem() {
+        const spinnerEl = loadingOverlay ? loadingOverlay.querySelector(".spinner") : null;
         try {
+            if (spinnerEl) spinnerEl.style.display = "block";
             loadingTitle.textContent = "KI-MODELL WIRD GELADEN...";
             loadingSubtext.textContent = "MediaPipe Pose WebAssembly wird initialisiert";
 
             const success = await poseTracker.init();
             if (!success) {
+                if (spinnerEl) spinnerEl.style.display = "none";
                 loadingTitle.textContent = "LADEFEHLER";
                 loadingSubtext.textContent = poseTracker.loadError || "Modell konnte nicht geladen werden.";
                 if (skipCamBtn) skipCamBtn.style.display = "inline-flex";
                 return;
             }
 
+            if (spinnerEl) spinnerEl.style.display = "none";
             loadingTitle.textContent = "BEREIT FÜR KAMERA";
             loadingSubtext.textContent = "Klicke auf den Button, um den Kamerazugriff zu starten.";
             startCamBtn.style.display = "block";
@@ -1180,19 +1184,27 @@ document.addEventListener("DOMContentLoaded", async () => {
             startCamBtn.addEventListener("click", async () => {
                 try {
                     startCamBtn.disabled = true;
+                    if (spinnerEl) spinnerEl.style.display = "block";
                     loadingTitle.textContent = "KAMERA STARTET...";
+                    loadingSubtext.textContent = "Bitte Kamerazugriff im Browser erlauben.";
                     await poseTracker.startCamera("user");
                     loadingOverlay.style.display = "none";
                     poseTracker.startTracking(onPoseDetected);
                 } catch (err) {
-                    loadingTitle.textContent = "KAMERA-FEHLER";
-                    loadingSubtext.textContent = "Kamerazugriff wurde abgelehnt oder ist blockiert: " + err.message;
+                    if (spinnerEl) spinnerEl.style.display = "none";
+                    const isDenied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError" || /permission|denied/i.test(err.message || ""));
+                    loadingTitle.textContent = isDenied ? "KAMERAZUGRIFF BLOCKIERT" : "KAMERA-FEHLER";
+                    loadingSubtext.textContent = isDenied
+                        ? "Kamerazugriff im Preview-Fenster blockiert. Öffne die App in einem eigenen Browser-Tab (über Share/Link) oder prüfe die Kamera-Einstellungen deines Browsers (z. B. Regler-Symbol links neben der URL bzw. brave://settings/content/camera)."
+                        : ("Kamera konnte nicht gestartet werden: " + (err?.message || "Unbekannter Fehler"));
+                    startCamBtn.textContent = "📷 ERNEUT VERSUCHEN";
                     startCamBtn.disabled = false;
                     if (skipCamBtn) skipCamBtn.style.display = "inline-flex";
                 }
             });
         } catch (err) {
-            console.error(err);
+            console.warn("Initialization error:", err);
+            if (spinnerEl) spinnerEl.style.display = "none";
             loadingTitle.textContent = "INITIALISIERUNGSFEHLER";
             loadingSubtext.textContent = err.message || String(err);
             if (skipCamBtn) skipCamBtn.style.display = "inline-flex";

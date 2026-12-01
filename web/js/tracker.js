@@ -69,7 +69,7 @@ export class PoseTracker {
             this.isLoaded = true;
             return true;
         } catch (err) {
-            console.error("Failed to initialize PoseLandmarker:", err);
+            console.warn("Failed to initialize PoseLandmarker:", err);
             this.loadError = err.message || String(err);
             return false;
         }
@@ -77,6 +77,10 @@ export class PoseTracker {
 
     async startCamera(facingMode = "user") {
         this.facingMode = facingMode;
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Kamera-API (getUserMedia) wird in diesem Browser/Kontext nicht unterstützt.");
+        }
 
         if (this.stream) {
             this.stopCamera();
@@ -102,17 +106,25 @@ export class PoseTracker {
         };
 
         try {
-            this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+            try {
+                this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (constraintErr) {
+                if (constraintErr && (constraintErr.name === "OverconstrainedError" || constraintErr.name === "ConstraintNotSatisfiedError")) {
+                    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+                } else {
+                    throw constraintErr;
+                }
+            }
             this.video.srcObject = this.stream;
             await new Promise((resolve) => {
                 this.video.onloadedmetadata = () => {
-                    this.video.play();
+                    this.video.play().catch(() => {});
                     resolve();
                 };
             });
             return true;
         } catch (err) {
-            console.error("Camera access failed:", err);
+            console.warn("Camera access unavailable:", err?.name || err?.message || err);
             throw err;
         }
     }
