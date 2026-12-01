@@ -1,0 +1,10 @@
+{
+  "name": "Kettlebell Pro TV",
+  "short_name": "Kettlebell",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#06070B",
+  "theme_color": "#06070B",
+  "description": "AI Kettlebell Repetition & Lockout Counter with Miami Vice TV HUD"
+}

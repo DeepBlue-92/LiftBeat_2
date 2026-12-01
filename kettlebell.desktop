@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Kettlebell Rep Counter
+Comment=Live AI Repetition Counter for Snatch & Jerk on Raspberry Pi 400
+Exec=bash -c 'cd ~/kettlebell-counter 2>/dev/null || cd /home/fc-bayern/.gemini/antigravity/scratch/kettlebell-counter; ./run.sh'
+Icon=video-display
+Terminal=true
+Categories=Utility;Sports;Video;
+StartupNotify=true

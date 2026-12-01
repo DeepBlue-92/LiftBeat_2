@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kettlebell Remote</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/remote.css?v=4.3">
+</head>
+<body>
+    <div class="remote-wrapper">
+        <!-- Header -->
+        <header class="remote-header">
+            <span class="remote-title">Kettlebell Remote</span>
+            <div class="conn-status" id="connIndicator"></div>
+        </header>
+
+        <!-- Segmented Mode Control -->
+        <div class="mode-toggle">
+            <button class="mode-btn active" id="modeTimeBtn">Zeit-Ziel</button>
+            <button class="mode-btn" id="modeRepsBtn">Rep-Ziel</button>
+        </div>
+
+        <!-- Target Presets Chips -->
+        <div class="presets-grid" id="presetsContainer"></div>
+
+        <!-- Manual Value Input -->
+        <div class="manual-input-box">
+            <input type="number" id="manualInput" class="manual-input" value="5" min="0.5" step="0.5">
+            <span class="manual-unit" id="manualUnit">Min</span>
+        </div>
+
+        <!-- Live Telemetry Card -->
+        <div class="live-stats" id="liveStatsCard">
+            <div class="stat-item">
+                <div class="stat-value" id="statReps">0</div>
+                <div class="stat-label">Wdh.</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statTime">05:00</div>
+                <div class="stat-label">Zeit</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statSplit">L 0 | R 0</div>
+                <div class="stat-label">Split</div>
+            </div>
+        </div>
+
+        <!-- TV View Mode Control (Instrument vs Avatar) -->
+        <div class="remote-view-toggle">
+            <span class="remote-view-label">TV-ANSICHT:</span>
+            <div class="remote-view-buttons">
+                <button type="button" class="view-btn active" id="remoteViewInstrumentBtn">🧭 INSTRUMENT</button>
+                <button type="button" class="view-btn" id="remoteViewAvatarBtn">👤 AVATAR</button>
+            </div>
+        </div>
+
+        <!-- Massive Touch Action Buttons -->
+        <div class="action-container">
+            <button class="massive-btn btn-start" id="massiveBtn">START</button>
+            <div class="secondary-actions">
+                <button class="sec-btn" id="pauseBtn" style="display: none;">PAUSE</button>
+                <button class="sec-btn" id="resetBtn" style="display: none;">ZURÜCKSETZEN</button>
+            </div>
+            <div class="wake-lock-badge" id="wakeLockStatus">Display Standby</div>
+            <button class="sec-btn" id="reloadTvBtn" style="margin-top: 10px; opacity: 0.7;">🔄 TV-Anzeige neu laden</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/socket.io.min.js"></script>
+    <script src="/static/js/remote.js?v=4.3"></script>
+</body>
+</html>
