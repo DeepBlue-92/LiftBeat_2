@@ -59,8 +59,9 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    height: 12vh;
+    min-height: 11vh;
     border-bottom: 1px solid var(--border-color);
+    padding-top: 0.4vh;
     padding-bottom: 1.2vh;
     position: relative;
     z-index: 10;
@@ -95,7 +96,7 @@ body {
 }
 
 .timer-box {
-    font-size: 5.2vw;
+    font-size: 6.2vw;
     font-weight: 800;
     letter-spacing: -1px;
     font-variant-numeric: tabular-nums;
@@ -162,6 +163,20 @@ body {
     background: rgba(0, 245, 212, 0.2);
     border-color: var(--neon-cyan);
     box-shadow: 0 0 12px var(--neon-cyan-glow);
+    color: #FFFFFF;
+}
+
+.tool-btn-stop {
+    background: rgba(255, 42, 133, 0.14);
+    border-color: rgba(255, 42, 133, 0.55);
+    color: var(--neon-pink);
+    font-family: 'Orbitron', sans-serif;
+}
+
+.tool-btn-stop:hover {
+    background: rgba(255, 42, 133, 0.28);
+    border-color: var(--neon-pink);
+    box-shadow: 0 0 16px var(--neon-pink-glow);
     color: #FFFFFF;
 }
 
@@ -245,6 +260,9 @@ body {
 }
 
 .view-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     background: transparent;
     border: 1px solid transparent;
     color: #8E9BAE;
@@ -550,14 +568,20 @@ body {
 }
 
 .rep-number {
-    font-size: 22vw;
+    font-size: 25.5vw;
     font-weight: 900;
     font-family: 'Orbitron', sans-serif;
     line-height: 0.85;
     letter-spacing: -6px;
     color: #FFFFFF;
+    white-space: nowrap;
     text-shadow: 0 0 30px rgba(0, 245, 212, 0.4), 0 0 60px rgba(157, 78, 221, 0.3);
     transition: transform 0.15s ease-out, color 0.15s ease-out, text-shadow 0.15s ease-out;
+}
+
+.rep-number.reps-target-mode {
+    font-size: 13.5vw;
+    letter-spacing: -3px;
 }
 
 .rep-flash {
@@ -634,6 +658,97 @@ body {
     0% { transform: scale(1.05); opacity: 1; }
     50% { transform: scale(0.96); opacity: 0.92; }
     100% { transform: scale(1.05); opacity: 1; }
+}
+
+/* Milestone Celebration Banner */
+.milestone-banner {
+    position: absolute;
+    top: 15vh;
+    left: 50%;
+    transform: translate(-50%, -14px) scale(0.92);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 14px 36px;
+    border-radius: 16px;
+    background: rgba(6, 7, 11, 0.92);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid var(--neon-cyan);
+    box-shadow: 0 0 32px var(--neon-cyan-glow);
+    transition: opacity 0.28s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    text-align: center;
+}
+
+.milestone-banner.active {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    animation: milestonePop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.milestone-banner.milestone-halfway {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 36px var(--neon-cyan-glow), inset 0 0 20px rgba(0, 245, 212, 0.14);
+}
+
+.milestone-banner.milestone-push {
+    border-color: var(--neon-purple);
+    box-shadow: 0 0 38px var(--neon-purple-glow), inset 0 0 20px rgba(157, 78, 221, 0.18);
+}
+
+.milestone-banner.milestone-final {
+    border-color: var(--neon-pink);
+    box-shadow: 0 0 42px var(--neon-pink-glow), inset 0 0 22px rgba(255, 42, 133, 0.22);
+}
+
+.milestone-kicker {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1vw;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+}
+
+.milestone-banner.milestone-push .milestone-kicker {
+    color: var(--neon-purple);
+}
+
+.milestone-banner.milestone-final .milestone-kicker {
+    color: var(--neon-pink);
+}
+
+.milestone-text {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2vw;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #FFFFFF;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
+}
+
+@keyframes milestonePop {
+    0% { transform: translate(-50%, -18px) scale(0.84); }
+    60% { transform: translate(-50%, 3px) scale(1.06); }
+    100% { transform: translate(-50%, 0) scale(1); }
+}
+
+.sprint-pulse {
+    animation: sprintGlow 0.9s ease-in-out infinite;
+}
+
+@keyframes sprintGlow {
+    0%, 100% {
+        text-shadow: 0 0 22px var(--neon-pink-glow), 0 0 48px rgba(255, 42, 133, 0.45);
+        transform: scale(1);
+    }
+    50% {
+        text-shadow: 0 0 38px var(--neon-pink), 0 0 75px rgba(255, 42, 133, 0.85);
+        transform: scale(1.04);
+    }
 }
 
 /* Summary Overlay */
@@ -766,7 +881,7 @@ body {
     .tv-header {
         height: 10vh;
     }
-    .timer-box { font-size: 8vw; }
+    .timer-box { font-size: 9.2vw; }
     .metric-label { font-size: 2.2vw; }
     .split-pill, .switches-pill { font-size: 4vw; }
     .tool-btn { font-size: 2.2vw; padding: 6px 10px; }
@@ -780,7 +895,8 @@ body {
     .right-column {
         flex: 1;
     }
-    .rep-number { font-size: 28vw; }
+    .rep-number { font-size: 31vw; }
+    .rep-number.reps-target-mode { font-size: 17vw; }
     .tv-start-btn { font-size: 3.5vw; padding: 16px; }
     .tv-chip-btn { font-size: 2.5vw; padding: 10px 4px; }
     .tv-mode-btn { font-size: 2.6vw; }

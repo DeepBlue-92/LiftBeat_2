@@ -60,6 +60,33 @@ export function calculateAngle3D(pointA, pointB, pointC) {
     return radians * (180.0 / Math.PI);
 }
 
+export function calculateAngle2D(pointA, pointB, pointC, aspectRatio = 1.0) {
+    const a = toPoint(pointA);
+    const b = toPoint(pointB);
+    const c = toPoint(pointC);
+    const sx = Number(aspectRatio) > 0 ? Number(aspectRatio) : 1.0;
+
+    // Vector BA = A - B (aspect-corrected X)
+    const vBaX = (a.x - b.x) * sx;
+    const vBaY = a.y - b.y;
+
+    // Vector BC = C - B (aspect-corrected X)
+    const vBcX = (c.x - b.x) * sx;
+    const vBcY = c.y - b.y;
+
+    const dotProduct = (vBaX * vBcX) + (vBaY * vBcY);
+    const magBa = Math.hypot(vBaX, vBaY);
+    const magBc = Math.hypot(vBcX, vBcY);
+
+    if (magBa === 0.0 || magBc === 0.0) {
+        return 0.0;
+    }
+
+    const cosine = Math.max(-1.0, Math.min(1.0, dotProduct / (magBa * magBc)));
+    const radians = Math.acos(cosine);
+    return radians * (180.0 / Math.PI);
+}
+
 export function euclideanDistance3D(pointA, pointB) {
     const a = toPoint(pointA);
     const b = toPoint(pointB);

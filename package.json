@@ -1,0 +1,16 @@
+{
+  "name": "kettlebell-pro-tv-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Kettlebell Repetition & Lockout Counter with Miami Vice TV HUD",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check web/js/app.js && node --check web/js/audio.js && node --check web/js/kinematics.js && node --check web/js/rep_counter.js && node --check web/js/tracker.js",
+    "lint": "node --check server.js && node --check web/js/app.js && node --check web/js/audio.js && node --check web/js/kinematics.js && node --check web/js/rep_counter.js && node --check web/js/tracker.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

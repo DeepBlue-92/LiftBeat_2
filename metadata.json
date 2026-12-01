@@ -1,0 +1,7 @@
+{
+  "name": "Kettlebell Pro TV & Mobile",
+  "description": "AI Kettlebell Repetition & Lockout Counter with Miami Vice TV HUD",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

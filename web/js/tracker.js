@@ -40,17 +40,31 @@ export class PoseTracker {
                 selectedModel = fallbackPath;
             }
 
-            this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-                baseOptions: {
-                    modelAssetPath: selectedModel,
-                    delegate: "GPU"
-                },
+            const baseOptions = {
+                modelAssetPath: selectedModel,
+                delegate: "GPU"
+            };
+            const landmarkerConfig = {
+                baseOptions,
                 runningMode: "VIDEO",
                 numPoses: 1,
                 minPoseDetectionConfidence: 0.5,
                 minPosePresenceConfidence: 0.5,
                 minTrackingConfidence: 0.5
-            });
+            };
+
+            try {
+                this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, landmarkerConfig);
+            } catch (gpuErr) {
+                console.warn("GPU delegate failed, falling back to CPU:", gpuErr);
+                this.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+                    ...landmarkerConfig,
+                    baseOptions: {
+                        modelAssetPath: selectedModel,
+                        delegate: "CPU"
+                    }
+                });
+            }
 
             this.isLoaded = true;
             return true;
@@ -142,9 +156,20 @@ export class PoseTracker {
                     landmarks = results.landmarks[0];
                 }
 
+                let worldLandmarks = null;
+                if (results && results.worldLandmarks && results.worldLandmarks.length > 0) {
+                    worldLandmarks = results.worldLandmarks[0];
+                }
+
+                const aspectRatio = (this.video.videoWidth && this.video.videoHeight)
+                    ? (this.video.videoWidth / this.video.videoHeight)
+                    : (16 / 9);
+
                 if (this.onResultsCallback) {
                     this.onResultsCallback({
                         landmarks: landmarks,
+                        worldLandmarks: worldLandmarks,
+                        aspectRatio: aspectRatio,
                         video: this.video,
                         facingMode: this.facingMode
                     });

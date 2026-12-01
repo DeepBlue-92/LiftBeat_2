@@ -54,10 +54,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const loadingTitle = document.getElementById("loadingTitle");
     const loadingSubtext = document.getElementById("loadingSubtext");
     const startCamBtn = document.getElementById("startCamBtn");
+    const skipCamBtn = document.getElementById("skipCamBtn");
 
     const viewInstrumentBtn = document.getElementById("viewInstrumentBtn");
     const viewAvatarBtn = document.getElementById("viewAvatarBtn");
     const canvasHint = document.getElementById("canvasHint");
+
+    const milestoneBanner = document.getElementById("milestoneBanner");
+    const milestoneKicker = document.getElementById("milestoneKicker");
+    const milestoneText = document.getElementById("milestoneText");
 
     // --- State & Engines ---
     const repCounter = new KettlebellRepCounter();
@@ -71,6 +76,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     let workoutInterval = null;
     let countdownInterval = null;
     let workoutStartTime = null;
+    let milestoneHideTimeout = null;
+    const triggeredMilestones = new Set();
 
     const TIME_PRESETS = [
         { label: "1 MIN", value: 60 },
@@ -183,6 +190,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             tvManualUnit.textContent = "Reps";
             timerLabel.textContent = "ELAPSED TIME";
         }
+        repEl.classList.toggle("reps-target-mode", mode === "reps");
         renderPresets();
         updateTimerDisplay();
     }
@@ -221,12 +229,109 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     setMode("time");
 
+    // --- Milestone Animations & Jingles ---
+    function clearMilestones() {
+        triggeredMilestones.clear();
+        if (milestoneHideTimeout) {
+            clearTimeout(milestoneHideTimeout);
+            milestoneHideTimeout = null;
+        }
+        if (milestoneBanner) {
+            milestoneBanner.className = "milestone-banner";
+        }
+        timerEl.classList.remove("sprint-pulse");
+        repEl.classList.remove("sprint-pulse");
+    }
+
+    function showMilestoneBanner(variant, kicker, title) {
+        if (!milestoneBanner || !milestoneKicker || !milestoneText) return;
+        if (milestoneHideTimeout) {
+            clearTimeout(milestoneHideTimeout);
+            milestoneHideTimeout = null;
+        }
+        milestoneKicker.textContent = kicker;
+        milestoneText.textContent = title;
+        milestoneBanner.className = "milestone-banner";
+        void milestoneBanner.offsetWidth; // Restart pop animation cleanly
+        milestoneBanner.classList.add(`milestone-${variant}`, "active");
+
+        milestoneHideTimeout = setTimeout(() => {
+            milestoneBanner.classList.remove("active");
+        }, 2600);
+    }
+
+    function checkTimeMilestones() {
+        if (currentMode !== "time" || workoutStatus !== "running") return;
+        const remaining = Math.max(0, currentTarget - elapsedSeconds);
+        const halfSec = Math.floor(currentTarget / 2);
+
+        if (currentTarget > 10 && remaining <= 10 && remaining > 0) {
+            timerEl.classList.add("sprint-pulse");
+            if (!triggeredMilestones.has("final_10")) {
+                triggeredMilestones.add("final_10");
+                sound.playFinalSprintJingle();
+                showMilestoneBanner("final", "FINALE", "LETZTE 10 SEKUNDEN!");
+                return;
+            }
+        }
+
+        if (currentTarget > 60 && remaining <= 60 && remaining > 10) {
+            if (!triggeredMilestones.has("last_minute")) {
+                triggeredMilestones.add("last_minute");
+                sound.playLastMinuteJingle();
+                showMilestoneBanner("push", "ENDSPURT", "LETZTE MINUTE!");
+                return;
+            }
+        }
+
+        if (currentTarget >= 20 && remaining <= halfSec && remaining > 0) {
+            if (!triggeredMilestones.has("halfway")) {
+                triggeredMilestones.add("halfway");
+                sound.playHalfwayJingle();
+                showMilestoneBanner("halfway", "HALBZEIT", "50 % GESCHAFFT!");
+            }
+        }
+    }
+
+    function checkRepMilestones(totalReps) {
+        if (currentMode !== "reps" || workoutStatus !== "running") return;
+        const remainingReps = currentTarget - totalReps;
+        const halfReps = Math.floor(currentTarget / 2);
+
+        if (currentTarget > 3 && remainingReps <= 3 && remainingReps > 0) {
+            repEl.classList.add("sprint-pulse");
+            if (!triggeredMilestones.has("final_3")) {
+                triggeredMilestones.add("final_3");
+                sound.playFinalSprintJingle();
+                showMilestoneBanner("final", "FINALE", "LETZTE 3 REPS!");
+                return;
+            }
+        }
+
+        if (currentTarget > 20 && remainingReps <= 10 && remainingReps > 3) {
+            if (!triggeredMilestones.has("last_10_reps")) {
+                triggeredMilestones.add("last_10_reps");
+                sound.playLastMinuteJingle();
+                showMilestoneBanner("push", "ENDSPURT", "LETZTE 10 REPS!");
+                return;
+            }
+        }
+
+        if (currentTarget >= 6 && totalReps >= halfReps && remainingReps > 0) {
+            if (!triggeredMilestones.has("halfway")) {
+                triggeredMilestones.add("halfway");
+                sound.playHalfwayJingle();
+                showMilestoneBanner("halfway", "HALBZEIT", `${totalReps} / ${currentTarget} REPS`);
+            }
+        }
+    }
+
     // --- Workout Flow & Countdown ---
     function startCountdown() {
         if (workoutStatus !== "idle") return;
         workoutStatus = "countdown";
         countdownOverlay.style.display = "flex";
-        let count = 5;
+        let count = 10;
         countdownNum.textContent = count;
         sound.playCountdownTick();
 
@@ -262,10 +367,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         elapsedSeconds = 0;
         workoutStartTime = Date.now();
         repCounter.reset();
+        clearMilestones();
 
         idleCard.style.display = "none";
         counterContainer.style.display = "flex";
         summaryOverlay.style.display = "none";
+        tvStopBtn.style.display = "inline-flex";
 
         // Stop camera preview background during workout to preserve GPU & battery
         previewCtx.clearRect(0, 0, cameraPreview.width, cameraPreview.height);
@@ -280,6 +387,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             // Check completion conditions
             if (currentMode === "time" && elapsedSeconds >= currentTarget) {
                 finishWorkout();
+            } else {
+                checkTimeMilestones();
             }
         }, 1000);
     }
@@ -296,6 +405,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             workoutInterval = null;
         }
 
+        tvStopBtn.style.display = "none";
+        clearMilestones();
         sound.playWorkoutFinished();
 
         const stats = repCounter.getStats();
@@ -312,6 +423,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function resetToIdle() {
         workoutStatus = "idle";
+        tvStopBtn.style.display = "none";
+        clearMilestones();
         summaryOverlay.style.display = "none";
         counterContainer.style.display = "none";
         idleCard.style.display = "flex";
@@ -341,7 +454,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             await poseTracker.toggleCamera();
             camFlipText.textContent = poseTracker.facingMode === "user" ? "WEITWINKEL" : "HAUPTKAMERA";
         } catch (e) {
-            alert("Kameramodus konnte nicht gewechselt werden: " + e.message);
+            if (canvasHint) {
+                canvasHint.textContent = "Kameramodus konnte nicht gewechselt werden: " + e.message;
+                canvasHint.style.opacity = "1";
+                setTimeout(() => { canvasHint.style.opacity = "0"; }, 3500);
+            }
         }
     });
 
@@ -667,8 +784,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         ctx.fillText("R", cx + R * 0.72, cy);
         ctx.shadowBlur = 0;
 
-        // 12 o'clock Lockout Beacon
+        // 12 o'clock Lockout Beacon & 0.15s Hold Charging Ring
         const topX = cx, topY = cy - R;
+        const holdProgress = (metrics && metrics.lockout_hold_progress !== undefined)
+            ? Math.max(0, Math.min(1.0, metrics.lockout_hold_progress))
+            : 0.0;
+        const isHoldingLockout = !isLocked && holdProgress > 0.01;
+
         if (isBurstActive) {
             const burstRatio = 1 - (timeSinceLockout / 380);
             ctx.beginPath();
@@ -677,13 +799,35 @@ document.addEventListener("DOMContentLoaded", async () => {
             ctx.shadowColor = "#00E676";
             ctx.shadowBlur = 25;
             ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        if (isHoldingLockout) {
+            const ringR = 14 * dpr;
+            // Subtle background ring track
+            ctx.beginPath();
+            ctx.arc(topX, topY, ringR, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(0, 230, 118, 0.25)";
+            ctx.lineWidth = 3 * dpr;
+            ctx.stroke();
+
+            // Active 0.15s charging arc
+            ctx.beginPath();
+            ctx.arc(topX, topY, ringR, -Math.PI / 2, -Math.PI / 2 + holdProgress * Math.PI * 2, false);
+            ctx.strokeStyle = "#00E676";
+            ctx.shadowColor = "#00E676";
+            ctx.shadowBlur = 16;
+            ctx.lineWidth = 3.2 * dpr;
+            ctx.lineCap = "round";
+            ctx.stroke();
+            ctx.shadowBlur = 0;
         }
 
         ctx.beginPath();
         ctx.arc(topX, topY, 8 * dpr, 0, Math.PI * 2);
-        ctx.fillStyle = isLocked ? "#00E676" : "#FF2A85";
-        ctx.shadowColor = isLocked ? "#00E676" : "#FF2A85";
-        ctx.shadowBlur = 15;
+        ctx.fillStyle = isLocked ? "#00E676" : (isHoldingLockout ? "#69F0AE" : "#FF2A85");
+        ctx.shadowColor = (isLocked || isHoldingLockout) ? "#00E676" : "#FF2A85";
+        ctx.shadowBlur = isHoldingLockout ? 20 : 15;
         ctx.fill();
         ctx.shadowBlur = 0;
 
@@ -948,7 +1092,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // --- MediaPipe Pipeline Processing ---
-    function onPoseDetected({ landmarks, video, facingMode }) {
+    function onPoseDetected({ landmarks, worldLandmarks, aspectRatio, video, facingMode }) {
         resizeCanvases();
         latestLandmarks = landmarks;
         latestVideo = video;
@@ -958,7 +1102,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         let stats = repCounter.getStats();
 
         if (workoutStatus === "running") {
-            const result = repCounter.process(landmarks);
+            const result = repCounter.process(landmarks, performance.now(), {
+                worldLandmarks,
+                aspectRatio
+            });
             repEvent = result.event;
             stats = result.stats;
 
@@ -966,9 +1113,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                 sound.playRepDing();
                 flashRep();
 
-                // Check rep target completion
+                // Check rep target completion or milestone jingles
                 if (currentMode === "reps" && stats.total_reps >= currentTarget) {
                     finishWorkout();
+                } else {
+                    checkRepMilestones(stats.total_reps);
                 }
             } else if (repEvent === "switch") {
                 sound.playSwitchChime();
@@ -997,6 +1146,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // --- Initialization & Camera Permission ---
+    function enterWithoutCamera() {
+        loadingOverlay.style.display = "none";
+        resizeCanvases();
+        if (workoutViewMode === "instrument") {
+            drawInstrument(null, null, null, null, false);
+        } else {
+            drawSkeleton(null, null, null, null, false);
+        }
+    }
+
+    if (skipCamBtn) {
+        skipCamBtn.addEventListener("click", enterWithoutCamera);
+    }
+
     async function initSystem() {
         try {
             loadingTitle.textContent = "KI-MODELL WIRD GELADEN...";
@@ -1006,6 +1169,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (!success) {
                 loadingTitle.textContent = "LADEFEHLER";
                 loadingSubtext.textContent = poseTracker.loadError || "Modell konnte nicht geladen werden.";
+                if (skipCamBtn) skipCamBtn.style.display = "inline-flex";
                 return;
             }
 
@@ -1024,12 +1188,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                     loadingTitle.textContent = "KAMERA-FEHLER";
                     loadingSubtext.textContent = "Kamerazugriff wurde abgelehnt oder ist blockiert: " + err.message;
                     startCamBtn.disabled = false;
+                    if (skipCamBtn) skipCamBtn.style.display = "inline-flex";
                 }
             });
         } catch (err) {
             console.error(err);
             loadingTitle.textContent = "INITIALISIERUNGSFEHLER";
             loadingSubtext.textContent = err.message || String(err);
+            if (skipCamBtn) skipCamBtn.style.display = "inline-flex";
         }
     }
 
